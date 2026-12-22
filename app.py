@@ -6,6 +6,7 @@ from pathlib import Path
 
 import requests
 from flask import Flask, abort, g, jsonify, request, send_from_directory, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = Path(__file__).parent
@@ -31,6 +32,10 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("CC_HTTPS") == "1",
 )
+
+# Behind a hosting proxy, read the real client address (used by the rate limiter).
+if os.environ.get("TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -271,7 +276,7 @@ def forgot():
         token = secrets.token_urlsafe(32)
         run_sql("INSERT INTO resets VALUES(?,?,?)",
                 hashlib.sha256(token.encode()).hexdigest(), u["id"], now() + 1800)
-        base = os.environ.get("CC_URL", "http://localhost:5000")  # never trust the Host header
+        base = os.environ.get("CC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:5000"  # never trust the Host header
         try:
             send_reset(u["email"], f"{base}/#/reset/{token}")
         except (OSError, smtplib.SMTPException) as e:
@@ -552,6 +557,11 @@ def run_code():
 @app.get("/uploads/<name>")
 def uploads(name):
     return send_from_directory(UPLOADS, name)
+
+@app.get("/healthz")
+def health():
+    db().execute("SELECT 1")
+    return jsonify(ok=True)
 
 @app.get("/")
 def index():

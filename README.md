@@ -27,9 +27,25 @@ Open http://localhost:5000. Data is stored in `data/` (SQLite and uploaded image
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Password reset email. Without `SMTP_HOST` the link prints in the server console |
 | `CC_URL` | Public site address used in reset links |
 | `CC_HTTPS=1` | Secure cookies when served over HTTPS |
+| `TRUST_PROXY=1` | Set when running behind a hosting proxy |
+| `CC_DATA` | Folder for the database and uploads |
+
+## Deploy on Render
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/sahurambabu605-cmyk/Codeconnect)
+
+`render.yaml` uses the **free plan, for demos only**: accounts, posts and images are erased on every
+restart or redeploy, including after the service sleeps from inactivity.
+
+To keep data, edit `render.yaml` (paid): set `plan: starter`, uncomment the `disk` block and `CC_DATA`.
+
+After deploying, open the Render Shell (paid plans) or run locally with the same `JUDGE0_URL`:
+
+```bash
+python check_runner.py
+```
 
 ## Before going public
-`python app.py` is for development. Deploy with a production server (for example gunicorn) behind HTTPS.
+`python app.py` is for development. In production use gunicorn (see `render.yaml`) behind HTTPS.
 The rate limiter is in memory, so it works per process.
 
 ## Not built yet
